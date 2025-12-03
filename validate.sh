@@ -41,7 +41,8 @@ echo "Checking migration files..."
 MIGRATION_COUNT=0
 INVALID_COUNT=0
 
-for file in sql/migrations/*.sql 2>/dev/null; do
+shopt -s nullglob
+for file in sql/migrations/*.sql; do
     if [ -f "$file" ]; then
         filename=$(basename "$file")
         MIGRATION_COUNT=$((MIGRATION_COUNT + 1))
@@ -55,6 +56,7 @@ for file in sql/migrations/*.sql 2>/dev/null; do
         fi
     fi
 done
+shopt -u nullglob
 
 if [ $MIGRATION_COUNT -eq 0 ]; then
     echo "  [INFO] No migration files found in sql/migrations/"
