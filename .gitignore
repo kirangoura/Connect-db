@@ -1,0 +1,35 @@
+# Flyway sensitive files
+flyway.conf
+.env
+*.env
+
+# Keep template files
+!flyway.env.template
+!flyway.conf.template
+
+# IDE files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Flyway report files
+report.html
+report.json
+
+# Logs
+*.log
+logs/
+
+# Backup files
+*.bak
+*.backup
+
+# Temporary files
+*.tmp
+temp/
