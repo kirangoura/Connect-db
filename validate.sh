@@ -1,5 +1,5 @@
 #!/bin/bash
-# Validation script for connect-db repository
+# Validation script for connect-db Gradle repository
 # Checks repository structure and migration file naming conventions
 
 echo "=========================================="
@@ -18,20 +18,53 @@ else
     ERRORS=$((ERRORS + 1))
 fi
 
-# Check for configuration templates
-echo ""
-echo "Checking configuration files..."
-if [ -f "flyway.conf.template" ]; then
-    echo "  [OK] flyway.conf.template exists"
+if [ -d "gradle/wrapper" ]; then
+    echo "  [OK] gradle/wrapper directory exists"
 else
-    echo "  [ERROR] flyway.conf.template missing"
+    echo "  [ERROR] gradle/wrapper directory missing"
     ERRORS=$((ERRORS + 1))
 fi
 
-if [ -f "flyway.env.template" ]; then
-    echo "  [OK] flyway.env.template exists"
+if [ -f "gradle/wrapper/gradle-wrapper.jar" ]; then
+    echo "  [OK] gradle-wrapper.jar exists"
 else
-    echo "  [ERROR] flyway.env.template missing"
+    echo "  [ERROR] gradle-wrapper.jar missing"
+    ERRORS=$((ERRORS + 1))
+fi
+
+# Check Gradle files
+echo ""
+echo "Checking Gradle configuration..."
+if [ -f "build.gradle" ]; then
+    echo "  [OK] build.gradle exists"
+else
+    echo "  [ERROR] build.gradle missing"
+    ERRORS=$((ERRORS + 1))
+fi
+
+if [ -f "settings.gradle" ]; then
+    echo "  [OK] settings.gradle exists"
+else
+    echo "  [ERROR] settings.gradle missing"
+    ERRORS=$((ERRORS + 1))
+fi
+
+if [ -f "gradlew" ]; then
+    echo "  [OK] gradlew exists"
+    if [ -x "gradlew" ]; then
+        echo "  [OK] gradlew is executable"
+    else
+        echo "  [WARN] gradlew is not executable"
+    fi
+else
+    echo "  [ERROR] gradlew missing"
+    ERRORS=$((ERRORS + 1))
+fi
+
+if [ -f "gradle.properties.template" ]; then
+    echo "  [OK] gradle.properties.template exists"
+else
+    echo "  [ERROR] gradle.properties.template missing"
     ERRORS=$((ERRORS + 1))
 fi
 
@@ -72,15 +105,15 @@ fi
 echo ""
 echo "Checking .gitignore..."
 if [ -f ".gitignore" ]; then
-    if grep -q "flyway.conf" .gitignore; then
-        echo "  [OK] flyway.conf is gitignored"
+    if grep -q "gradle.properties" .gitignore; then
+        echo "  [OK] gradle.properties is gitignored"
     else
-        echo "  [WARN] flyway.conf should be in .gitignore"
+        echo "  [WARN] gradle.properties should be in .gitignore"
     fi
-    if grep -q ".env" .gitignore; then
-        echo "  [OK] .env files are gitignored"
+    if grep -q ".gradle" .gitignore; then
+        echo "  [OK] .gradle directory is gitignored"
     else
-        echo "  [WARN] .env should be in .gitignore"
+        echo "  [WARN] .gradle should be in .gitignore"
     fi
 else
     echo "  [ERROR] .gitignore missing"
@@ -96,9 +129,10 @@ if [ $ERRORS -eq 0 ]; then
     echo ""
     echo "Repository is ready for use."
     echo "Next steps:"
-    echo "  1. Copy flyway.conf.template to flyway.conf"
+    echo "  1. Copy gradle.properties.template to gradle.properties"
     echo "  2. Update database connection details"
     echo "  3. Add your migration scripts to sql/migrations/"
+    echo "  4. Run: ./gradlew flywayMigrate"
     exit 0
 else
     echo "  Validation FAILED ($ERRORS errors)"

@@ -2,30 +2,36 @@
 
 ## Overview
 
-This is a database migration repository for PostgreSQL using Flyway. It provides version-controlled schema management through SQL migration scripts.
+This is a Gradle-based database migration project for PostgreSQL using Flyway. It provides version-controlled schema management through SQL migration scripts.
 
 ## Project Structure
 
 ```
 connect-db/
-├── flyway.conf.template    # Flyway configuration template
-├── flyway.conf             # Actual config (gitignored, created from template)
-├── flyway.env.template     # Environment variables template
+├── build.gradle              # Gradle build with Flyway plugin
+├── settings.gradle           # Project settings
+├── gradle.properties.template # Properties template
+├── gradlew                   # Gradle wrapper (Linux/Mac)
+├── gradlew.bat               # Gradle wrapper (Windows)
+├── gradle/
+│   └── wrapper/
+│       └── gradle-wrapper.properties
 ├── sql/
-│   └── migrations/         # Versioned SQL migration scripts
-│       ├── V1__*.sql       # Version 1 migrations
-│       ├── V2__*.sql       # Version 2 migrations
+│   └── migrations/           # Versioned SQL migration scripts
+│       ├── V1__*.sql
+│       ├── V2__*.sql
 │       └── ...
-├── .gitignore              # Excludes sensitive config files
-├── README.md               # Usage documentation
-└── replit.md               # This file
+├── .gitignore
+├── README.md
+├── validate.sh
+└── replit.md
 ```
 
 ## Key Files
 
-- **flyway.conf.template**: Template for Flyway configuration - copy to flyway.conf
-- **flyway.env.template**: Environment variables template for CI/CD
-- **sql/migrations/**: Directory containing all versioned SQL migration scripts
+- **build.gradle**: Gradle build configuration with Flyway plugin (v10.10.0)
+- **gradle.properties.template**: Database connection template - copy to gradle.properties
+- **sql/migrations/**: Directory containing versioned SQL migration scripts
 
 ## Migration Naming Convention
 
@@ -38,22 +44,32 @@ Examples:
 - `V2__Add_users_table.sql`
 - `V3__Create_indexes.sql`
 
+## Common Gradle Commands
+
+```bash
+./gradlew flywayMigrate      # Apply pending migrations
+./gradlew flywayInfo         # Show migration status
+./gradlew flywayValidate     # Validate migrations
+./gradlew flywayRepair       # Repair schema history
+./gradlew validateMigrations # Check naming conventions
+```
+
+## Configuration
+
+Database connection can be configured via:
+1. `gradle.properties` file (gitignored)
+2. Environment variables: FLYWAY_URL, FLYWAY_USER, FLYWAY_PASSWORD
+3. Command line: `-Pflyway.url=... -Pflyway.user=... -Pflyway.password=...`
+
 ## Recent Changes
 
-- Initial repository setup with Flyway configuration
-- Created standard directory structure for migrations
-- Added sample migration scripts as templates
-- Configured .gitignore for security
-
-## Usage
-
-1. Copy `flyway.conf.template` to `flyway.conf`
-2. Update database connection details
-3. Add migration scripts to `sql/migrations/`
-4. Run `flyway migrate` to apply migrations
+- Converted to Gradle project with Flyway plugin
+- Added Gradle wrapper for consistent builds
+- Created custom Gradle tasks for validation
+- Updated documentation for Gradle usage
 
 ## Notes
 
-- This is a migration scripts repository, not a web application
-- Flyway CLI must be installed separately to run migrations
-- Never commit actual credentials - use templates and environment variables
+- Requires Java 11+ to run Gradle
+- Never commit gradle.properties with real credentials
+- Use environment variables for CI/CD pipelines

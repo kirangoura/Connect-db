@@ -1,20 +1,31 @@
 # connect-db - PostgreSQL Database Migrations
 
-A database migration repository using [Flyway](https://flywaydb.org/) for PostgreSQL schema version control.
+A Gradle-based database migration project using [Flyway](https://flywaydb.org/) for PostgreSQL schema version control.
 
-## Repository Structure
+## Project Structure
 
 ```
 connect-db/
-├── flyway.conf.template    # Configuration template (copy to flyway.conf)
-├── flyway.env.template     # Environment variables template
+├── build.gradle              # Gradle build with Flyway plugin
+├── settings.gradle           # Project settings
+├── gradle.properties.template # Properties template (copy to gradle.properties)
+├── gradlew                   # Gradle wrapper (Linux/Mac)
+├── gradlew.bat               # Gradle wrapper (Windows)
+├── gradle/
+│   └── wrapper/
+│       └── gradle-wrapper.properties
 ├── sql/
-│   └── migrations/         # Versioned migration scripts
+│   └── migrations/           # Versioned migration scripts
 │       ├── V1__Initial_schema.sql
 │       ├── V2__Add_sample_table.sql
 │       └── ...
 └── README.md
 ```
+
+## Prerequisites
+
+- Java 11 or higher (for Gradle and Flyway)
+- PostgreSQL database
 
 ## Migration Naming Convention
 
@@ -42,30 +53,15 @@ V20231201__December_updates.sql
 
 ## Setup
 
-### 1. Install Flyway
-
-Download from [Flyway Downloads](https://flywaydb.org/download) or use package managers:
-
-```bash
-# macOS
-brew install flyway
-
-# Linux (using SDKMAN)
-sdk install flyway
-
-# Docker
-docker pull flyway/flyway
-```
-
-### 2. Configure Database Connection
+### 1. Configure Database Connection
 
 Copy the template and update with your database credentials:
 
 ```bash
-cp flyway.conf.template flyway.conf
+cp gradle.properties.template gradle.properties
 ```
 
-Edit `flyway.conf` with your PostgreSQL connection details:
+Edit `gradle.properties`:
 
 ```properties
 flyway.url=jdbc:postgresql://your-host:5432/your_database
@@ -81,55 +77,99 @@ export FLYWAY_USER=myuser
 export FLYWAY_PASSWORD=mypassword
 ```
 
-## Usage
+## Gradle Commands
 
 ### Run Migrations
 
 ```bash
 # Apply all pending migrations
-flyway migrate
+./gradlew flywayMigrate
 
-# With explicit config file
-flyway -configFiles=flyway.conf migrate
+# With command line properties
+./gradlew flywayMigrate -Pflyway.url=jdbc:postgresql://host:5432/db -Pflyway.user=user -Pflyway.password=pass
 ```
 
 ### Check Migration Status
 
 ```bash
-# Show migration history
-flyway info
+# Show migration history and pending migrations
+./gradlew flywayInfo
 ```
 
 ### Validate Migrations
 
 ```bash
 # Validate applied migrations against available ones
-flyway validate
+./gradlew flywayValidate
 ```
 
 ### Repair Schema History
 
 ```bash
 # Fix schema history table (use with caution)
-flyway repair
+./gradlew flywayRepair
 ```
 
 ### Baseline Existing Database
 
-For databases with existing schema:
-
 ```bash
-flyway baseline -baselineVersion=1 -baselineDescription="Initial baseline"
+# Create baseline for existing database
+./gradlew flywayBaseline
 ```
 
-## Using with Docker
+### Clean Database (Development Only)
 
 ```bash
-docker run --rm \
-  -v $(pwd)/sql/migrations:/flyway/sql \
-  -v $(pwd)/flyway.conf:/flyway/conf/flyway.conf \
-  flyway/flyway migrate
+# WARNING: Drops all objects - disabled by default
+# Enable by setting cleanDisabled=false in build.gradle
+./gradlew flywayClean
 ```
+
+### Custom Tasks
+
+```bash
+# Display Flyway configuration
+./gradlew flywayStatus
+
+# Validate migration file naming
+./gradlew validateMigrations
+```
+
+### List All Flyway Tasks
+
+```bash
+./gradlew tasks --group=flyway
+```
+
+## Adding New Migrations
+
+1. Create a new file in `sql/migrations/` following the naming convention:
+   ```
+   V3__Add_orders_table.sql
+   ```
+
+2. Write your SQL statements:
+   ```sql
+   CREATE TABLE orders (
+       id SERIAL PRIMARY KEY,
+       customer_id INTEGER NOT NULL,
+       total DECIMAL(10,2),
+       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+   );
+   ```
+
+3. Validate the migration:
+   ```bash
+   ./gradlew validateMigrations
+   ./gradlew flywayValidate
+   ```
+
+4. Apply the migration:
+   ```bash
+   ./gradlew flywayMigrate
+   ```
+
+5. Commit and push to the repository
 
 ## Best Practices
 
@@ -138,14 +178,7 @@ docker run --rm \
 3. **Keep migrations small** - One logical change per migration
 4. **Test locally first** - Validate migrations before applying to production
 5. **Version control everything** - Commit all migration scripts
-6. **Don't store credentials in Git** - Use environment variables or secret managers
-
-## Adding New Migrations
-
-1. Create a new file in `sql/migrations/` following the naming convention
-2. Write your SQL statements
-3. Test locally with `flyway validate` and `flyway migrate`
-4. Commit and push to the repository
+6. **Don't store credentials in Git** - Use environment variables or gradle.properties (gitignored)
 
 ## Troubleshooting
 
@@ -155,18 +188,42 @@ If you see checksum errors, someone modified an already-applied migration:
 
 ```bash
 # View the issue
-flyway validate
+./gradlew flywayValidate
 
 # If safe to proceed (development only)
-flyway repair
+./gradlew flywayRepair
 ```
 
 ### Out of Order Migrations
 
-Enable out of order migrations in config:
+Add to `build.gradle` flyway configuration:
 
-```properties
-flyway.outOfOrder=true
+```groovy
+flyway {
+    outOfOrder = true
+}
+```
+
+### Java Not Found
+
+Ensure Java 11+ is installed and JAVA_HOME is set:
+
+```bash
+java -version
+echo $JAVA_HOME
+```
+
+## CI/CD Integration
+
+### GitHub Actions Example
+
+```yaml
+- name: Run Flyway Migrations
+  env:
+    FLYWAY_URL: ${{ secrets.DATABASE_URL }}
+    FLYWAY_USER: ${{ secrets.DATABASE_USER }}
+    FLYWAY_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+  run: ./gradlew flywayMigrate
 ```
 
 ## License

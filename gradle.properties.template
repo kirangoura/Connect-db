@@ -1,0 +1,11 @@
+# Flyway Database Connection Template
+# Copy this file to gradle.properties and update with your values
+# IMPORTANT: Never commit gradle.properties with real credentials
+
+# Gradle settings
+org.gradle.jvmargs=-Xmx512m
+
+# Flyway database connection
+flyway.url=jdbc:postgresql://localhost:5432/your_database
+flyway.user=your_username
+flyway.password=your_password

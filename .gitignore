@@ -1,11 +1,10 @@
-# Flyway sensitive files
-flyway.conf
-.env
-*.env
+# Gradle
+.gradle/
+build/
+gradle.properties
 
 # Keep template files
-!flyway.env.template
-!flyway.conf.template
+!gradle.properties.template
 
 # IDE files
 .idea/
@@ -13,6 +12,7 @@ flyway.conf
 *.swp
 *.swo
 *~
+*.iml
 
 # OS files
 .DS_Store
@@ -33,3 +33,13 @@ logs/
 # Temporary files
 *.tmp
 temp/
+
+# Java
+*.class
+*.jar
+*.war
+*.ear
+
+# Environment files
+.env
+*.env
