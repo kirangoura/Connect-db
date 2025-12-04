@@ -24,3 +24,7 @@ outputType = "console"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "./validate.sh"
+
+[nix]
+channel = "stable-25_05"
+packages = ["postgresql"]
