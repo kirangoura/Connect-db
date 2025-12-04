@@ -44,8 +44,14 @@ def resolveProperty = { String key, String defaultValue ->
 
 def dbUrl = System.getenv('FLYWAY_URL') ?: resolveProperty('flyway.url', 'jdbc:postgresql://localhost:5432/connect_db')
 
-if ((provider == 'neon' || provider == 'azure') && dbUrl && !dbUrl.contains('sslmode=')) {
-    dbUrl = dbUrl.contains('?') ? "${dbUrl}&sslmode=require" : "${dbUrl}?sslmode=require"
+if (provider == 'neon' && dbUrl && !dbUrl.contains('sslmode=')) {
+    def separator = dbUrl.contains('?') ? '&' : '?'
+    dbUrl = "${dbUrl}${separator}sslmode=require&channelBinding=require"
+} else if (provider == 'neon' && dbUrl && !dbUrl.contains('channelBinding=')) {
+    dbUrl = "${dbUrl}&channelBinding=require"
+} else if (provider == 'azure' && dbUrl && !dbUrl.contains('sslmode=')) {
+    def separator = dbUrl.contains('?') ? '&' : '?'
+    dbUrl = "${dbUrl}${separator}sslmode=require"
 }
 
 flyway {
