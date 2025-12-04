@@ -2,7 +2,7 @@
 
 ## Overview
 
-This is a Gradle-based database migration project for PostgreSQL using Flyway. It provides version-controlled schema management through SQL migration scripts.
+This is a Gradle-based database migration project for PostgreSQL using Flyway with **multi-provider support**. It allows seamless switching between different cloud database providers (Neon, AWS RDS, Azure, Local).
 
 ## Project Structure
 
@@ -10,66 +10,57 @@ This is a Gradle-based database migration project for PostgreSQL using Flyway. I
 connect-db/
 ├── build.gradle              # Gradle build with Flyway plugin
 ├── settings.gradle           # Project settings
-├── gradle.properties.template # Properties template
-├── gradlew                   # Gradle wrapper (Linux/Mac)
-├── gradlew.bat               # Gradle wrapper (Windows)
-├── gradle/
-│   └── wrapper/
-│       └── gradle-wrapper.properties
+├── config/
+│   └── providers/            # Provider configurations
+│       ├── neon.properties   # Neon PostgreSQL (default)
+│       ├── aws-rds.properties
+│       ├── azure.properties
+│       └── local.properties
 ├── sql/
-│   └── migrations/           # Versioned SQL migration scripts
-│       ├── V1__*.sql
-│       ├── V2__*.sql
-│       └── ...
-├── .gitignore
-├── README.md
-├── validate.sh
-└── replit.md
+│   └── migrations/           # Versioned SQL migrations
+├── switch-provider.sh        # Provider switching utility
+├── run-migrations.sh         # Migration runner
+├── gradlew                   # Gradle wrapper
+└── gradle/wrapper/
 ```
 
-## Key Files
+## Supported Providers
 
-- **build.gradle**: Gradle build configuration with Flyway plugin (v10.10.0)
-- **gradle.properties.template**: Database connection template - copy to gradle.properties
-- **sql/migrations/**: Directory containing versioned SQL migration scripts
+- **Neon** (default): `NEON_DATABASE_URL`, `NEON_DATABASE_USER`, `NEON_DATABASE_PASSWORD`
+- **AWS RDS**: `AWS_RDS_DATABASE_URL`, `AWS_RDS_DATABASE_USER`, `AWS_RDS_DATABASE_PASSWORD`
+- **Azure**: `AZURE_DATABASE_URL`, `AZURE_DATABASE_USER`, `AZURE_DATABASE_PASSWORD`
+- **Local**: Uses defaults (localhost:5432)
 
-## Migration Naming Convention
+## Common Commands
+
+```bash
+./gradlew flywayMigrate -Pdb.provider=neon   # Run migrations
+./gradlew flywayInfo -Pdb.provider=neon      # Check status
+./gradlew listProviders                       # List providers
+./gradlew flywayStatus                        # Show config
+```
+
+## Environment Variables
+
+Set provider via `DB_PROVIDER` environment variable or `-Pdb.provider` Gradle property.
+
+## Migration Naming
 
 ```
 V{version}__{description}.sql
 ```
 
-Examples:
-- `V1__Initial_schema.sql`
-- `V2__Add_users_table.sql`
-- `V3__Create_indexes.sql`
-
-## Common Gradle Commands
-
-```bash
-./gradlew flywayMigrate      # Apply pending migrations
-./gradlew flywayInfo         # Show migration status
-./gradlew flywayValidate     # Validate migrations
-./gradlew flywayRepair       # Repair schema history
-./gradlew validateMigrations # Check naming conventions
-```
-
-## Configuration
-
-Database connection can be configured via:
-1. `gradle.properties` file (gitignored)
-2. Environment variables: FLYWAY_URL, FLYWAY_USER, FLYWAY_PASSWORD
-3. Command line: `-Pflyway.url=... -Pflyway.user=... -Pflyway.password=...`
-
 ## Recent Changes
 
-- Converted to Gradle project with Flyway plugin
-- Added Gradle wrapper for consistent builds
-- Created custom Gradle tasks for validation
-- Updated documentation for Gradle usage
+- Added multi-provider support for cloud databases
+- Created provider configuration files (Neon, AWS RDS, Azure, Local)
+- Added provider switching scripts
+- Updated build.gradle for modular configuration
+- Imported migration scripts from connect-api repository
 
 ## Notes
 
-- Requires Java 11+ to run Gradle
-- Never commit gradle.properties with real credentials
-- Use environment variables for CI/CD pipelines
+- Requires Java 11+ for Gradle
+- Never commit database credentials
+- Neon and Azure require SSL (sslmode=require)
+- Use environment variables for all providers

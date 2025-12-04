@@ -43,3 +43,6 @@ temp/
 # Environment files
 .env
 *.env
+
+# Keep gradle wrapper jar (needed for builds)
+!gradle/wrapper/gradle-wrapper.jar

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Validation script for connect-db Gradle repository
-# Checks repository structure and migration file naming conventions
+# Checks repository structure, providers, and migration file naming
 
 echo "=========================================="
 echo "  connect-db Repository Validation"
@@ -29,6 +29,13 @@ if [ -f "gradle/wrapper/gradle-wrapper.jar" ]; then
     echo "  [OK] gradle-wrapper.jar exists"
 else
     echo "  [ERROR] gradle-wrapper.jar missing"
+    ERRORS=$((ERRORS + 1))
+fi
+
+if [ -d "config/providers" ]; then
+    echo "  [OK] config/providers directory exists"
+else
+    echo "  [ERROR] config/providers directory missing"
     ERRORS=$((ERRORS + 1))
 fi
 
@@ -61,11 +68,26 @@ else
     ERRORS=$((ERRORS + 1))
 fi
 
-if [ -f "gradle.properties.template" ]; then
-    echo "  [OK] gradle.properties.template exists"
-else
-    echo "  [ERROR] gradle.properties.template missing"
+# Check provider configurations
+echo ""
+echo "Checking database providers..."
+PROVIDER_COUNT=0
+shopt -s nullglob
+for file in config/providers/*.properties; do
+    if [ -f "$file" ]; then
+        filename=$(basename "$file" .properties)
+        PROVIDER_COUNT=$((PROVIDER_COUNT + 1))
+        echo "  [OK] $filename provider configured"
+    fi
+done
+shopt -u nullglob
+
+if [ $PROVIDER_COUNT -eq 0 ]; then
+    echo "  [ERROR] No provider configurations found"
     ERRORS=$((ERRORS + 1))
+else
+    echo ""
+    echo "  Total providers: $PROVIDER_COUNT"
 fi
 
 # Check migration files naming convention
@@ -120,6 +142,21 @@ else
     ERRORS=$((ERRORS + 1))
 fi
 
+# Check helper scripts
+echo ""
+echo "Checking helper scripts..."
+if [ -f "switch-provider.sh" ] && [ -x "switch-provider.sh" ]; then
+    echo "  [OK] switch-provider.sh exists and is executable"
+else
+    echo "  [WARN] switch-provider.sh missing or not executable"
+fi
+
+if [ -f "run-migrations.sh" ] && [ -x "run-migrations.sh" ]; then
+    echo "  [OK] run-migrations.sh exists and is executable"
+else
+    echo "  [WARN] run-migrations.sh missing or not executable"
+fi
+
 # Summary
 echo ""
 echo "=========================================="
@@ -129,10 +166,9 @@ if [ $ERRORS -eq 0 ]; then
     echo ""
     echo "Repository is ready for use."
     echo "Next steps:"
-    echo "  1. Copy gradle.properties.template to gradle.properties"
-    echo "  2. Update database connection details"
-    echo "  3. Add your migration scripts to sql/migrations/"
-    echo "  4. Run: ./gradlew flywayMigrate"
+    echo "  1. Set database environment variables"
+    echo "  2. Run: ./gradlew flywayInfo -Pdb.provider=neon"
+    echo "  3. Run: ./gradlew flywayMigrate -Pdb.provider=neon"
     exit 0
 else
     echo "  Validation FAILED ($ERRORS errors)"

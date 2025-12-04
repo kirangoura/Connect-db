@@ -14,16 +14,33 @@ dependencies {
     implementation 'org.postgresql:postgresql:42.7.2'
 }
 
+def provider = System.getenv('DB_PROVIDER') ?: project.findProperty('db.provider') ?: 'neon'
+def providerConfigFile = file("config/providers/${provider}.properties")
+
+def providerConfig = new Properties()
+if (providerConfigFile.exists()) {
+    providerConfigFile.withInputStream { providerConfig.load(it) }
+}
+
+def resolveProperty = { String key, String defaultValue ->
+    def value = providerConfig.getProperty(key, defaultValue)
+    if (value?.startsWith('${') && value?.endsWith('}')) {
+        def envVar = value.substring(2, value.length() - 1)
+        return System.getenv(envVar) ?: defaultValue
+    }
+    return System.getenv(key.toUpperCase().replace('.', '_')) ?: value
+}
+
 flyway {
-    url = System.getenv('FLYWAY_URL') ?: project.findProperty('flyway.url') ?: 'jdbc:postgresql://localhost:5432/your_database'
-    user = System.getenv('FLYWAY_USER') ?: project.findProperty('flyway.user') ?: 'your_username'
-    password = System.getenv('FLYWAY_PASSWORD') ?: project.findProperty('flyway.password') ?: 'your_password'
+    url = System.getenv('FLYWAY_URL') ?: resolveProperty('flyway.url', 'jdbc:postgresql://localhost:5432/connect_db')
+    user = System.getenv('FLYWAY_USER') ?: resolveProperty('flyway.user', 'postgres')
+    password = System.getenv('FLYWAY_PASSWORD') ?: resolveProperty('flyway.password', 'postgres')
     schemas = ['public']
     locations = ['filesystem:sql/migrations']
     table = 'flyway_schema_history'
     validateOnMigrate = true
     cleanDisabled = true
-    connectRetries = 3
+    connectRetries = Integer.parseInt(resolveProperty('flyway.connectRetries', '3'))
 }
 
 tasks.register('flywayStatus') {
@@ -33,10 +50,33 @@ tasks.register('flywayStatus') {
         println "=========================================="
         println "  Flyway Configuration"
         println "=========================================="
+        println "  Provider:  ${provider}"
         println "  URL:       ${flyway.url}"
         println "  User:      ${flyway.user}"
         println "  Schemas:   ${flyway.schemas}"
         println "  Locations: ${flyway.locations}"
+        println "=========================================="
+    }
+}
+
+tasks.register('listProviders') {
+    group = 'flyway'
+    description = 'List available database providers'
+    doLast {
+        println "=========================================="
+        println "  Available Database Providers"
+        println "=========================================="
+        def providersDir = file('config/providers')
+        providersDir.listFiles()?.findAll { it.name.endsWith('.properties') }?.each { file ->
+            def name = file.name.replace('.properties', '')
+            def marker = (name == provider) ? ' [ACTIVE]' : ''
+            println "  - ${name}${marker}"
+        }
+        println ""
+        println "Switch provider:"
+        println "  ./gradlew flywayMigrate -Pdb.provider=<name>"
+        println "  OR"
+        println "  export DB_PROVIDER=<name>"
         println "=========================================="
     }
 }
@@ -64,4 +104,21 @@ tasks.register('validateMigrations') {
         println ""
         println "Total: ${count} migrations, ${invalid} warnings"
     }
+}
+
+tasks.register('testConnection') {
+    group = 'flyway'
+    description = 'Test database connection'
+    doLast {
+        println "=========================================="
+        println "  Testing Database Connection"
+        println "=========================================="
+        println "  Provider: ${provider}"
+        println "  URL:      ${flyway.url}"
+        println "  User:     ${flyway.user}"
+        println ""
+        println "Running: ./gradlew flywayInfo"
+        println "=========================================="
+    }
+    finalizedBy 'flywayInfo'
 }

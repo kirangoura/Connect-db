@@ -1,229 +1,210 @@
 # connect-db - PostgreSQL Database Migrations
 
-A Gradle-based database migration project using [Flyway](https://flywaydb.org/) for PostgreSQL schema version control.
+A Gradle-based database migration project using [Flyway](https://flywaydb.org/) with **multi-provider support** for PostgreSQL databases.
+
+## Supported Providers
+
+| Provider | Config File | Environment Variables |
+|----------|-------------|----------------------|
+| **Neon** | `config/providers/neon.properties` | `NEON_DATABASE_URL`, `NEON_DATABASE_USER`, `NEON_DATABASE_PASSWORD` |
+| **AWS RDS** | `config/providers/aws-rds.properties` | `AWS_RDS_DATABASE_URL`, `AWS_RDS_DATABASE_USER`, `AWS_RDS_DATABASE_PASSWORD` |
+| **Azure** | `config/providers/azure.properties` | `AZURE_DATABASE_URL`, `AZURE_DATABASE_USER`, `AZURE_DATABASE_PASSWORD` |
+| **Local** | `config/providers/local.properties` | Uses defaults |
 
 ## Project Structure
 
 ```
 connect-db/
-├── build.gradle              # Gradle build with Flyway plugin
+├── build.gradle              # Gradle build with multi-provider Flyway
 ├── settings.gradle           # Project settings
-├── gradle.properties.template # Properties template (copy to gradle.properties)
-├── gradlew                   # Gradle wrapper (Linux/Mac)
-├── gradlew.bat               # Gradle wrapper (Windows)
-├── gradle/
-│   └── wrapper/
-│       └── gradle-wrapper.properties
+├── config/
+│   └── providers/            # Provider-specific configurations
+│       ├── neon.properties   # Neon PostgreSQL
+│       ├── aws-rds.properties # AWS RDS PostgreSQL
+│       ├── azure.properties  # Azure PostgreSQL
+│       └── local.properties  # Local development
 ├── sql/
 │   └── migrations/           # Versioned migration scripts
-│       ├── V1__Initial_schema.sql
-│       ├── V2__Add_sample_table.sql
+│       ├── V1__Create_events_table.sql
+│       ├── V2__Add_location_fields.sql
 │       └── ...
-└── README.md
+├── switch-provider.sh        # Provider switching utility
+├── run-migrations.sh         # Migration runner script
+├── gradlew                   # Gradle wrapper
+└── gradle/
+    └── wrapper/
 ```
 
-## Prerequisites
+## Quick Start
 
-- Java 11 or higher (for Gradle and Flyway)
-- PostgreSQL database
+### 1. Set Environment Variables
+
+For **Neon** (default provider):
+
+```bash
+export NEON_DATABASE_URL="jdbc:postgresql://ep-xxx.us-east-1.aws.neon.tech/your_database?sslmode=require"
+export NEON_DATABASE_USER="your_username"
+export NEON_DATABASE_PASSWORD="your_password"
+```
+
+### 2. Run Migrations
+
+```bash
+# Check migration status
+./gradlew flywayInfo
+
+# Apply migrations
+./gradlew flywayMigrate
+
+# Validate migrations
+./gradlew flywayValidate
+```
+
+## Switching Providers
+
+### Option 1: Environment Variable
+
+```bash
+export DB_PROVIDER=aws-rds
+./gradlew flywayMigrate
+```
+
+### Option 2: Gradle Property
+
+```bash
+./gradlew flywayMigrate -Pdb.provider=azure
+```
+
+### Option 3: Use Helper Script
+
+```bash
+./switch-provider.sh neon     # Show Neon configuration
+./switch-provider.sh aws-rds  # Show AWS RDS configuration
+```
+
+## Gradle Commands
+
+### Migration Commands
+
+```bash
+./gradlew flywayMigrate       # Apply pending migrations
+./gradlew flywayInfo          # Show migration status
+./gradlew flywayValidate      # Validate migrations
+./gradlew flywayRepair        # Repair schema history
+./gradlew flywayBaseline      # Baseline existing database
+```
+
+### Utility Commands
+
+```bash
+./gradlew flywayStatus        # Show current configuration
+./gradlew listProviders       # List available providers
+./gradlew testConnection      # Test database connection
+./gradlew validateMigrations  # Check migration naming
+```
+
+## Adding a New Provider
+
+1. Create `config/providers/your-provider.properties`:
+
+```properties
+provider.name=your-provider
+provider.type=postgresql
+
+flyway.url=${YOUR_PROVIDER_DATABASE_URL}
+flyway.user=${YOUR_PROVIDER_DATABASE_USER}
+flyway.password=${YOUR_PROVIDER_DATABASE_PASSWORD}
+
+flyway.connectRetries=3
+```
+
+2. Set environment variables and run:
+
+```bash
+export YOUR_PROVIDER_DATABASE_URL="jdbc:postgresql://..."
+export YOUR_PROVIDER_DATABASE_USER="user"
+export YOUR_PROVIDER_DATABASE_PASSWORD="pass"
+./gradlew flywayMigrate -Pdb.provider=your-provider
+```
+
+## Provider-Specific Setup
+
+### Neon PostgreSQL
+
+1. Go to [Neon Console](https://console.neon.tech)
+2. Create a project or select existing
+3. Go to **Connection Details**
+4. Copy the connection string (JDBC format)
+
+```bash
+export NEON_DATABASE_URL="jdbc:postgresql://ep-cool-snow-123456.us-east-1.aws.neon.tech/neondb?sslmode=require"
+export NEON_DATABASE_USER="neondb_owner"
+export NEON_DATABASE_PASSWORD="your-password"
+```
+
+### AWS RDS
+
+1. Go to AWS RDS Console
+2. Select your PostgreSQL instance
+3. Copy endpoint from **Connectivity & security**
+
+```bash
+export AWS_RDS_DATABASE_URL="jdbc:postgresql://mydb.xxx.us-east-1.rds.amazonaws.com:5432/mydb"
+export AWS_RDS_DATABASE_USER="postgres"
+export AWS_RDS_DATABASE_PASSWORD="your-password"
+```
+
+### Azure PostgreSQL
+
+1. Go to Azure Portal
+2. Navigate to your PostgreSQL server
+3. Copy connection string from **Connection strings**
+
+```bash
+export AZURE_DATABASE_URL="jdbc:postgresql://myserver.postgres.database.azure.com:5432/mydb?sslmode=require"
+export AZURE_DATABASE_USER="user@myserver"
+export AZURE_DATABASE_PASSWORD="your-password"
+```
 
 ## Migration Naming Convention
-
-Flyway uses a specific naming convention for migration files:
 
 ```
 V{version}__{description}.sql
 ```
 
-- **V**: Prefix for versioned migrations
-- **{version}**: Version number (e.g., 1, 2, 1.1, 20231201)
-- **__**: Double underscore separator
-- **{description}**: Description with underscores for spaces
-- **.sql**: File extension
-
-### Examples
-
-```
-V1__Initial_schema.sql
-V2__Add_users_table.sql
-V3__Add_index_to_users.sql
-V1.1__Add_email_column.sql
-V20231201__December_updates.sql
-```
-
-## Setup
-
-### 1. Configure Database Connection
-
-Copy the template and update with your database credentials:
-
-```bash
-cp gradle.properties.template gradle.properties
-```
-
-Edit `gradle.properties`:
-
-```properties
-flyway.url=jdbc:postgresql://your-host:5432/your_database
-flyway.user=your_username
-flyway.password=your_password
-```
-
-**Alternative: Environment Variables**
-
-```bash
-export FLYWAY_URL=jdbc:postgresql://localhost:5432/mydb
-export FLYWAY_USER=myuser
-export FLYWAY_PASSWORD=mypassword
-```
-
-## Gradle Commands
-
-### Run Migrations
-
-```bash
-# Apply all pending migrations
-./gradlew flywayMigrate
-
-# With command line properties
-./gradlew flywayMigrate -Pflyway.url=jdbc:postgresql://host:5432/db -Pflyway.user=user -Pflyway.password=pass
-```
-
-### Check Migration Status
-
-```bash
-# Show migration history and pending migrations
-./gradlew flywayInfo
-```
-
-### Validate Migrations
-
-```bash
-# Validate applied migrations against available ones
-./gradlew flywayValidate
-```
-
-### Repair Schema History
-
-```bash
-# Fix schema history table (use with caution)
-./gradlew flywayRepair
-```
-
-### Baseline Existing Database
-
-```bash
-# Create baseline for existing database
-./gradlew flywayBaseline
-```
-
-### Clean Database (Development Only)
-
-```bash
-# WARNING: Drops all objects - disabled by default
-# Enable by setting cleanDisabled=false in build.gradle
-./gradlew flywayClean
-```
-
-### Custom Tasks
-
-```bash
-# Display Flyway configuration
-./gradlew flywayStatus
-
-# Validate migration file naming
-./gradlew validateMigrations
-```
-
-### List All Flyway Tasks
-
-```bash
-./gradlew tasks --group=flyway
-```
-
-## Adding New Migrations
-
-1. Create a new file in `sql/migrations/` following the naming convention:
-   ```
-   V3__Add_orders_table.sql
-   ```
-
-2. Write your SQL statements:
-   ```sql
-   CREATE TABLE orders (
-       id SERIAL PRIMARY KEY,
-       customer_id INTEGER NOT NULL,
-       total DECIMAL(10,2),
-       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-   );
-   ```
-
-3. Validate the migration:
-   ```bash
-   ./gradlew validateMigrations
-   ./gradlew flywayValidate
-   ```
-
-4. Apply the migration:
-   ```bash
-   ./gradlew flywayMigrate
-   ```
-
-5. Commit and push to the repository
+Examples:
+- `V1__Create_events_table.sql`
+- `V2__Add_location_fields.sql`
+- `V3__Fix_categories.sql`
 
 ## Best Practices
 
-1. **Never modify applied migrations** - Create new migrations instead
-2. **Use descriptive names** - Make migration purpose clear from filename
+1. **Never modify applied migrations** - Create new ones instead
+2. **Use descriptive names** - Make purpose clear from filename
 3. **Keep migrations small** - One logical change per migration
-4. **Test locally first** - Validate migrations before applying to production
-5. **Version control everything** - Commit all migration scripts
-6. **Don't store credentials in Git** - Use environment variables or gradle.properties (gitignored)
+4. **Test locally first** - Validate before production
+5. **Secure credentials** - Use environment variables, never commit secrets
 
 ## Troubleshooting
 
-### Migration Checksum Mismatch
-
-If you see checksum errors, someone modified an already-applied migration:
+### Connection Issues
 
 ```bash
-# View the issue
-./gradlew flywayValidate
+# Test connection
+./gradlew testConnection -Pdb.provider=neon
 
-# If safe to proceed (development only)
-./gradlew flywayRepair
+# Check configuration
+./gradlew flywayStatus -Pdb.provider=neon
 ```
 
-### Out of Order Migrations
+### SSL Issues (Neon/Azure)
 
-Add to `build.gradle` flyway configuration:
+Ensure `sslmode=require` is in your connection URL.
 
-```groovy
-flyway {
-    outOfOrder = true
-}
-```
-
-### Java Not Found
-
-Ensure Java 11+ is installed and JAVA_HOME is set:
+### Checksum Mismatch
 
 ```bash
-java -version
-echo $JAVA_HOME
-```
-
-## CI/CD Integration
-
-### GitHub Actions Example
-
-```yaml
-- name: Run Flyway Migrations
-  env:
-    FLYWAY_URL: ${{ secrets.DATABASE_URL }}
-    FLYWAY_USER: ${{ secrets.DATABASE_USER }}
-    FLYWAY_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
-  run: ./gradlew flywayMigrate
+./gradlew flywayRepair -Pdb.provider=neon
 ```
 
 ## License
