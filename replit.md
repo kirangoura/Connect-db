@@ -24,6 +24,39 @@ connect-db/
 └── gradle/wrapper/
 ```
 
+## Database Schema
+
+### Tables
+
+- **users** - User accounts with authentication
+  - `id`, `email` (unique), `password` (hashed), `first_name`, `last_name`, `avatar_url`, `created_at`, `updated_at`
+
+- **events** - Event listings
+  - `id`, `title`, `category`, `description`, `date`, `location`, `city`, `zipcode`, `area`, `icon`, `attendees`, `max_attendees`, `creator_id`, `created_at`
+
+- **friendships** - Social connections between users
+  - `requester_id`, `addressee_id`, `status` (pending/accepted/rejected), `created_at`, `updated_at`
+
+- **event_attendees** - Users joining events
+  - `user_id`, `event_id`, `joined_at`
+
+- **favorites** - Bookmarked/saved events
+  - `user_id`, `event_id`, `created_at`
+
+### Migrations
+
+| Version | Description |
+|---------|-------------|
+| V1 | Create events table |
+| V2 | Add location fields |
+| V3 | Fix categories |
+| V4 | Insert sample data |
+| V5 | Create users table |
+| V6 | Create friendships table |
+| V7 | Create event_attendees table |
+| V8 | Create favorites table |
+| V9 | Add creator_id to events |
+
 ## Supported Providers
 
 - **Neon** (default): `NEON_DATABASE_URL`, `NEON_DATABASE_USER`, `NEON_DATABASE_PASSWORD`
@@ -52,10 +85,10 @@ V{version}__{description}.sql
 
 ## Recent Changes
 
+- 2025-12-04: Added social features schema (users, friendships, event_attendees, favorites)
+- 2025-12-04: Added creator_id to events table for linking events to creators
 - Added multi-provider support for cloud databases
 - Created provider configuration files (Neon, AWS RDS, Azure, Local)
-- Added provider switching scripts
-- Updated build.gradle for modular configuration
 - Imported migration scripts from connect-api repository
 
 ## Notes
